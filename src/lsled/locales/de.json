@@ -78,5 +78,13 @@
  "overflow.pages": "auf Seiten verteilen",
  "web.paged": "{count} Seiten, je bis zu {usable} Pixel breit",
  "err.no_usb_badge": "Kein USB-Badge gefunden. Ist es eingesteckt?",
- "err.usb_not_found": "USB-Badge {address} nicht gefunden. Steckt es noch? lsled scan zeigt die eingesteckten Badges."
+ "err.usb_not_found": "USB-Badge {address} nicht gefunden. Steckt es noch? lsled scan zeigt die eingesteckten Badges.",
+ "err.unknown_driver": "Unbekannter Badge-Typ '{name}'",
+ "err.text_too_long": "Text ist {length} Zeichen lang, höchstens {max} sind erlaubt",
+ "err.bad_overflow": "Unbekannte Einstellung '{name}' für zu breiten Text",
+ "err.bad_speed": "Geschwindigkeit muss zwischen 1 und 8 liegen",
+ "err.bad_brightness": "Helligkeit muss zwischen 1 und 100 liegen",
+ "err.invalid_font_name": "Fontname '{name}' muss ein einfacher Name ohne Pfadtrenner sein",
+ "err.invalid_address": "Ungültige Bluetooth-Adresse: {address}",
+ "web.bad_request": "Ungültige Anfrage"
 }

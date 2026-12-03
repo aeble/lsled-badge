@@ -1,6 +1,7 @@
 """Load bitmap fonts and render text into pixel rows."""
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from .i18n import LocalizedError
@@ -31,12 +32,15 @@ def available_fonts() -> list[str]:
 
 
 def read_font_file(name: str) -> dict:
-    path = FONT_DIR / f"{name}.json"
-    if not path.exists():
+    # Whitelist statt Pfadbau aus dem Request: ein absoluter Name würde bei pathlib den
+    # ganzen Pfad ersetzen, ../../.. würde aus FONT_DIR ausbrechen
+    if name not in available_fonts():
         raise LocalizedError("err.unknown_font", name=name, fonts=", ".join(available_fonts()))
+    path = FONT_DIR / f"{name}.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=None)
 def load_font(name: str) -> Font:
     data = read_font_file(name)
     return Font(name=name, description=data["description"], height=data["height"], glyphs=data["glyphs"])

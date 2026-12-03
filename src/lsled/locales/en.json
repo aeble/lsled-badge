@@ -78,5 +78,13 @@
  "overflow.pages": "split into pages",
  "web.paged": "{count} pages, each up to {usable} pixels wide",
  "err.no_usb_badge": "No USB badge found. Is it plugged in?",
- "err.usb_not_found": "USB badge {address} not found. Is it still plugged in? lsled scan lists the badges plugged in."
+ "err.usb_not_found": "USB badge {address} not found. Is it still plugged in? lsled scan lists the badges plugged in.",
+ "err.unknown_driver": "Unknown badge type '{name}'",
+ "err.text_too_long": "Text is {length} characters long, at most {max} are allowed",
+ "err.bad_overflow": "Unknown setting '{name}' for text that is too wide",
+ "err.bad_speed": "Speed must be between 1 and 8",
+ "err.bad_brightness": "Brightness must be between 1 and 100",
+ "err.invalid_font_name": "Font name '{name}' must be a plain name without path separators",
+ "err.invalid_address": "Invalid Bluetooth address: {address}",
+ "web.bad_request": "Invalid request"
 }

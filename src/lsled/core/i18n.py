@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 LOCALE_DIR = Path(__file__).parent.parent / "locales"
@@ -42,6 +43,7 @@ def system_language() -> str:
     return FALLBACK
 
 
+@lru_cache(maxsize=None)
 def load_messages(language: str) -> dict[str, str]:
     """Catalog for the language, missing keys filled in from English."""
     messages = json.loads((LOCALE_DIR / f"{FALLBACK}.json").read_text(encoding="utf-8"))

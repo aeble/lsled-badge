@@ -79,6 +79,9 @@ def main() -> int:
                 print(f"{name:{width}}  {load_font(name).description}")
         elif args.command == "import-figlet":
             name = args.name or args.file.stem
+            # Der Name wird zum Dateinamen: keine Pfadtrenner, keine versteckten Dateien
+            if not name or name != Path(name).name or name.startswith("."):
+                parser.error(t("err.invalid_font_name", name=name))
             font = convert_flf(args.file, MAX_FONT_HEIGHT)
             target = FONT_DIR / f"{name}.json"
             target.write_text(json.dumps(font, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
