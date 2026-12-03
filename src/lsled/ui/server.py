@@ -20,6 +20,9 @@ WEB_KEYS = {"err.too_wide": "web.too_wide"}
 SCAN_TIMEOUT = 5.0
 # One Bluetooth or USB operation at a time; requests arrive on parallel threads
 DEVICE_LOCK = threading.Lock()
+# Grenzen für Requests: der längste sinnvolle Badge-Text bleibt weit darunter
+MAX_BODY = 64 * 1024
+MAX_TEXT = 256
 
 
 def web_config() -> dict:
@@ -51,9 +54,24 @@ def messages_for(request: dict) -> dict[str, str]:
 
 
 def prepare(request: dict):
-    driver = DRIVERS[request["driver"]]
-    result = compose(request["text"], request["font"], request["bold"], request["mode"], request["overflow"], driver)
-    writes = driver.build_writes(result.pages, result.mode, request["speed"], request["brightness"])
+    name = request["driver"]
+    if name not in DRIVERS:
+        raise LocalizedError("err.unknown_driver", name=name)
+    driver = DRIVERS[name]
+    text = request["text"]
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    if len(text) > MAX_TEXT:
+        raise LocalizedError("err.text_too_long", length=len(text), max=MAX_TEXT)
+    if request["overflow"] not in OVERFLOW:
+        raise LocalizedError("err.bad_overflow", name=request["overflow"])
+    speed, brightness = request["speed"], request["brightness"]
+    if not isinstance(speed, int) or not 1 <= speed <= 8:
+        raise LocalizedError("err.bad_speed")
+    if not isinstance(brightness, int) or not 1 <= brightness <= 100:
+        raise LocalizedError("err.bad_brightness")
+    result = compose(text, request["font"], request["bold"], request["mode"], request["overflow"], driver)
+    writes = driver.build_writes(result.pages, result.mode, speed, brightness)
     return driver, result, writes
 
 
@@ -76,6 +94,8 @@ def render(request: dict) -> dict:
 
 
 def find_devices(driver: str) -> dict:
+    if driver not in DRIVERS:
+        raise LocalizedError("err.unknown_driver", name=driver)
     with DEVICE_LOCK:
         found = asyncio.run(transport(DRIVERS[driver]).scan(SCAN_TIMEOUT))
     return {"devices": [{"address": f.address, "name": f.name, "rssi": f.rssi} for f in found if f.driver == driver]}
@@ -100,28 +120,68 @@ class WebHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 
-    def send_json(self, payload: dict) -> None:
+    def request_allowed(self) -> bool:
+        # DNS-Rebinding: eine fremde Domain, die auf 127.0.0.1 umgebunden wird, schickt einen
+        # fremden Host-Header. CSRF: ein fremder Origin darf keine Requests absetzen.
+        port = self.server.server_address[1]
+        hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
+        origins = {f"http://localhost:{port}", f"http://127.0.0.1:{port}"}
+        if port == 80:
+            hosts |= {"localhost", "127.0.0.1"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") not in hosts or (origin is not None and origin not in origins):
+            self.send_error(403)
+            return False
+        return True
+
+    def send_json(self, payload: dict, status: int = 200) -> None:
         body = json.dumps(payload).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
+        if not self.request_allowed():
+            return
         url = urlparse(self.path)
         if url.path == "/config.json":
             return self.send_json(web_config())
         if url.path == "/devices":
-            return self.send_json(find_devices(parse_qs(url.query)["driver"][0]))
+            driver = parse_qs(url.query).get("driver", [""])[0]
+            try:
+                return self.send_json(find_devices(driver))
+            except LocalizedError as error:
+                return self.send_json({"error": str(error)}, 400)
         return super().do_GET()
 
     def do_POST(self):
+        if not self.request_allowed():
+            return
+        path = urlparse(self.path).path
         handlers = {"/render": render, "/send": send}
-        if self.path not in handlers:
+        if path not in handlers:
             return self.send_error(404)
-        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.send_json(handlers[self.path](request))
+        # application/json erzwingen: text/plain wäre ein CORS-"simple request", den jede
+        # fremde Webseite ohne Preflight an diesen Server schicken könnte
+        if self.headers.get("Content-Type", "").partition(";")[0].strip() != "application/json":
+            return self.send_error(415)
+        try:
+            length = int(self.headers["Content-Length"])
+        except (KeyError, ValueError):
+            return self.send_error(411)
+        if not 0 <= length <= MAX_BODY:
+            return self.send_error(413)
+        request = None
+        try:
+            request = json.loads(self.rfile.read(length))
+            payload, status = handlers[path](request), 200
+        except (KeyError, TypeError, ValueError):
+            # Fehlende Felder, falsche Typen, kaputtes JSON: Fehlerantwort statt Traceback
+            messages = messages_for(request) if isinstance(request, dict) else load_messages(FALLBACK)
+            payload, status = {"error": messages["web.bad_request"]}, 400
+        self.send_json(payload, status)
 
     def log_message(self, format, *args):
         # The page renders on every keystroke; request logging would flood the terminal

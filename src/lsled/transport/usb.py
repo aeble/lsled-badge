@@ -27,6 +27,11 @@ async def first_address(driver: Driver) -> str:
 
 
 async def execute(address: str, driver: Driver, writes: list[Write]) -> None:
+    # Nur Pfade öffnen, die die Enumeration für diesen Badge-Typ liefert: die Adresse kommt
+    # auch aus Web-Requests und darf nicht auf beliebige HID-Geräte zeigen
+    paths = {device["path"].decode() for device in hid.enumerate(*driver.usb_id)}
+    if address not in paths:
+        raise LocalizedError("err.usb_not_found", address=address)
     device = hid.device()
     try:
         device.open_path(address.encode())

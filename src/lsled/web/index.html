@@ -239,7 +239,8 @@ async function send() {
 }
 
 function fillSelect(id, values, selected, label = (v) => v) {
-  $(id).innerHTML = values.map((v) => `<option value="${v}"${v == selected ? " selected" : ""}>${label(v)}</option>`).join("");
+  // Optionen als DOM-Knoten bauen: Werte wie Fontnamen dürfen nicht als HTML geparst werden
+  $(id).replaceChildren(...values.map((v) => new Option(label(v), v, false, v == selected)));
 }
 
 function changeDriver() {

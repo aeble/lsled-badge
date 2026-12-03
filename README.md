@@ -66,6 +66,8 @@ There are two ways to send:
 
 With a browser connection, “Send” goes there; otherwise it goes to the selected badge through the server. The page fetches fonts and display constants from `/config.json`, so both interfaces use the same font files.
 
+The server listens on 127.0.0.1 only and checks the `Host` and `Origin` headers, so pages from other sites cannot talk to it (CSRF, DNS rebinding). USB sends only accept device paths that the badge enumeration returns, and font names are checked against the font directory. There is no login: do not forward the port to other machines.
+
 ## Fonts
 
 Fonts are JSON files in `src/lsled/fonts/`. Each glyph is a list of rows made of `#` (pixel on) and `.` (off), all rows of a glyph equally wide. Glyphs may differ in width; the renderer puts one empty column between characters. If a font lacks a lower-case letter, the capital is used.
@@ -129,6 +131,8 @@ A driver (`drivers/base.py`) describes the display size, modes (which of them sc
 | `timhodson` | service `fee9`, AES-encrypted commands | 48×12 per type string `STYPE12X48N` |
 
 ⚠ `timhodson` is untested on hardware. Protocol, key and cell encoding come from [timhodson/ble-led-badge](https://github.com/timhodson/ble-led-badge). Verified: commands, data packets and the encoding of all 150 glyph segments of its font are byte-identical with that code. Open: the offset in static mode, the direction of the speed value (1–8 is spread over 0–255), and whether the fixed pause after `DATS` can replace waiting for `DATSOK`.
+
+The AES key is a fixed constant of the badge protocol, published with the reverse engineering. The encryption is part of the protocol format; it does not protect the transmission.
 
 ## LSLED protocol
 
