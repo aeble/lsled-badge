@@ -11,6 +11,9 @@ authors = [
 requires-python = ">=3.10"
 dependencies = ["bleak>=3.0.2", "hidapi>=0.15.0", "pycryptodome>=3.19"]
 
+[dependency-groups]
+dev = ["pytest>=8"]
+
 [project.scripts]
 lsled = "lsled.ui.cli:main"
 
