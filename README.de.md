@@ -66,6 +66,8 @@ Gesendet wird auf einem von zwei Wegen:
 
 Besteht eine Browser-Verbindung, geht „Senden“ dorthin, sonst an das ausgewählte Badge über den Server. Die Seite holt Fonts und Displaykonstanten unter `/config.json` vom Server, beide Oberflächen nutzen also dieselben Fontdateien.
 
+Der Server lauscht nur auf 127.0.0.1 und prüft die Header `Host` und `Origin`, sodass Seiten fremder Herkunft ihn nicht ansprechen können (CSRF, DNS-Rebinding). USB-Senden akzeptiert nur Gerätepfade aus der Badge-Enumeration, Fontnamen werden gegen das Fontverzeichnis geprüft. Ein Login gibt es nicht: den Port nicht auf andere Maschinen weiterleiten.
+
 ## Fonts
 
 Fonts liegen als JSON in `src/lsled/fonts/`. Jede Glyphe ist eine Liste von Zeilen aus `#` (Pixel an) und `.` (aus), alle Zeilen einer Glyphe gleich breit. Glyphen dürfen unterschiedlich breit sein; zwischen zwei Zeichen setzt der Renderer eine leere Spalte. Fehlt einem Font ein Kleinbuchstabe, nimmt er den Großbuchstaben.
@@ -129,6 +131,8 @@ Ein Treiber (`drivers/base.py`) beschreibt Displaygröße, Modi (welche durchlau
 | `timhodson` | Service `fee9`, AES-verschlüsselte Befehle | 48×12 laut Typkennung `STYPE12X48N` |
 
 ⚠ `timhodson` ist am Gerät nicht getestet. Protokoll, Schlüssel und Zellkodierung stammen aus [timhodson/ble-led-badge](https://github.com/timhodson/ble-led-badge). Geprüft ist, dass Befehle, Datenpakete und die Kodierung aller 150 Zeichensegmente seines Fonts byte-gleich mit seinem Code sind. Offen sind die Verschiebung im statischen Modus, die Richtung der Geschwindigkeit (1–8 wird auf 0–255 verteilt) und ob die feste Pause nach `DATS` statt des Wartens auf `DATSOK` reicht.
+
+Der AES-Schlüssel ist eine feste Konstante des Badge-Protokolls, mit der Reverse-Engineering-Analyse veröffentlicht. Die Verschlüsselung ist Teil des Protokollformats; sie schützt die Übertragung nicht.
 
 ## LSLED-Protokoll
 
